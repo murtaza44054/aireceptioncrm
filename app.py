@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
-DB = os.getenv("DB_PATH", "aireception.db")
+DB = os.getenv("DB_PATH", "/tmp/aireception.db" if os.getenv("VERCEL") else "aireception.db")
 app = FastAPI(title="AIReceptionCRM")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
