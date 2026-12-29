@@ -8,12 +8,25 @@ DB = os.getenv("DB_PATH", "/tmp/aireception.db" if os.getenv("VERCEL") else "air
 app = FastAPI(title="AIReceptionCRM")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+class PG:
+    def __init__(self, conn): self.conn = conn
+    def execute(self, sql, params=()):
+        cur = self.conn.cursor(); cur.execute(sql.replace("?", "%s"), params); return cur
+    def commit(self): self.conn.commit()
+    def close(self): self.conn.close()
 def db():
-    c = sqlite3.connect(DB); c.row_factory = sqlite3.Row
+    if DATABASE_URL.startswith("postgres"):
+        import psycopg
+        from psycopg.rows import dict_row
+        c = PG(psycopg.connect(DATABASE_URL, row_factory=dict_row))
+    else:
+        c = sqlite3.connect(DB); c.row_factory = sqlite3.Row
     c.execute("""CREATE TABLE IF NOT EXISTS leads(id TEXT PRIMARY KEY,name TEXT,phone TEXT,address TEXT,
       service TEXT,issue TEXT,urgency TEXT,status TEXT,preferred_time TEXT,estimated_value REAL,created_at TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS call_logs(id TEXT PRIMARY KEY,lead_id TEXT,provider_call_id TEXT UNIQUE,
       caller_phone TEXT,transcript TEXT,summary TEXT,recording_url TEXT,created_at TEXT)""")
+    c.commit()
     return c
 
 def now(): return datetime.now(timezone.utc).isoformat()
